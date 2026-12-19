@@ -1,0 +1,3 @@
+invoice_number,po_number,vendor_name,vendor_tax_id,item_sku,quantity,unit_price,subtotal,tax_amount,total_amount,currency,invoice_date
+INV-CLEAN-01,PO-CLEAN-01,Alpha Supply LLC,US-11-1111111,SKU-A1,10,100.00,1000.00,80.00,1080.00,USD,2026-10-05
+INV-CLEAN-02,PO-CLEAN-02,Beta Logistics Ltd.,US-22-2222222,SKU-B2,5,400.00,2000.00,160.00,2160.00,USD,2026-10-15

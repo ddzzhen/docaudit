@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DocAudit — Multi-Agent Enterprise Document Audit Workbench</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #111827;
+      --panel-2: #1e293b;
+      --border: #263248;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --ok: #22c55e;
+      --crit: #ef4444;
+      --high: #f97316;
+      --med: #eab308;
+      --low: #38bdf8;
+      --cell-hl: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: linear-gradient(135deg, #0f172a 0%, #172554 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 18px 28px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid; place-items: center; font-weight: 800; color: #0b1120; font-size: 18px;
+    }
+    .brand h1 { margin: 0; font-size: 19px; letter-spacing: -0.02em; }
+    .brand p { margin: 0; font-size: 12px; color: var(--muted); }
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .btn {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--accent); color: #fff; }
+    .btn-primary {
+      background: linear-gradient(135deg, #0284c7, #4f46e5);
+      border-color: transparent; color: #fff;
+    }
+    .btn-primary:hover { filter: brightness(1.1); }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+    .toggle {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 12px; color: var(--muted);
+      background: rgba(15, 23, 42, 0.7); padding: 6px 10px;
+      border-radius: 8px; border: 1px solid var(--border);
+    }
+    main { max-width: 1520px; margin: 0 auto; padding: 20px 24px 48px; }
+    .status-bar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; background: var(--panel); border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px 16px; margin-bottom: 18px;
+    }
+    .fsm-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .stage-pill {
+      padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.04em;
+      background: #1e293b; color: var(--muted); border: 1px solid var(--border);
+    }
+    .stage-pill.done { background: rgba(34, 197, 94, 0.15); color: #86efac; border-color: rgba(34, 197, 94, 0.4); }
+    .stage-pill.degraded { background: rgba(234, 179, 8, 0.18); color: #fde047; border-color: rgba(234, 179, 8, 0.45); }
+    .arrow { color: #475569; font-size: 12px; }
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px; margin-bottom: 18px;
+    }
+    .kpi {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 10px; padding: 14px 16px;
+    }
+    .kpi .label { font-size: 11px; text-transform: uppercase; color: var(--muted); letter-spacing: 0.05em; }
+    .kpi .value { font-size: 24px; font-weight: 800; margin-top: 4px; }
+    .kpi .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .summary-box {
+      background: linear-gradient(180deg, rgba(30, 41, 59, 0.7), rgba(17, 24, 39, 0.9));
+      border: 1px solid var(--border); border-left: 4px solid var(--accent);
+      border-radius: 10px; padding: 14px 18px; margin-bottom: 18px;
+    }
+    .summary-box h2 { margin: 0 0 6px; font-size: 13px; text-transform: uppercase; color: var(--accent); letter-spacing: 0.05em; }
+    .summary-box p { margin: 0; font-size: 14px; color: var(--text); }
+    .workbench {
+      display: grid; grid-template-columns: minmax(420px, 1.05fr) minmax(440px, 1.15fr);
+      gap: 16px; align-items: start;
+    }
+    @media (max-width: 1080px) { .workbench { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 12px; overflow: hidden;
+    }
+    .card-header {
+      padding: 12px 16px; border-bottom: 1px solid var(--border);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+      background: rgba(30, 41, 59, 0.45);
+    }
+    .card-header h3 { margin: 0; font-size: 14px; }
+    .card-body { padding: 14px 16px; }
+    .findings-list { max-height: 640px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+    .finding {
+      border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px;
+      background: rgba(15, 23, 42, 0.65); transition: border-color 0.15s ease;
+    }
+    .finding:hover, .finding.active { border-color: var(--accent); }
+    .finding-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .badge {
+      display: inline-block; padding: 2px 8px; border-radius: 999px;
+      font-size: 11px; font-weight: 700; text-transform: uppercase;
+    }
+    .sev-critical { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.45); }
+    .sev-high { background: rgba(249, 115, 22, 0.2); color: #fdba74; border: 1px solid rgba(249, 115, 22, 0.45); }
+    .sev-medium { background: rgba(234, 179, 8, 0.2); color: #fde047; border: 1px solid rgba(234, 179, 8, 0.45); }
+    .sev-low, .sev-info { background: rgba(56, 189, 248, 0.18); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.4); }
+    .impact { font-weight: 700; color: #fda4af; font-size: 13px; }
+    .finding h4 { margin: 6px 0 4px; font-size: 14px; }
+    .finding p { margin: 4px 0; font-size: 12.5px; color: #cbd5e1; }
+    .kv { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .kv strong { color: var(--text); }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .chip {
+      background: rgba(56, 189, 248, 0.12); color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 6px;
+      padding: 3px 8px; font-size: 11.5px; font-family: ui-monospace, SFMono-Regular, monospace;
+      cursor: pointer; transition: all 0.12s ease;
+    }
+    .chip:hover, .chip.selected { background: var(--cell-hl); color: #0b1120; border-color: var(--cell-hl); font-weight: 700; }
+    .doc-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tab-btn {
+      background: #0f172a; color: var(--muted); border: 1px solid var(--border);
+      border-radius: 7px; padding: 5px 10px; font-size: 12px; cursor: pointer;
+    }
+    .tab-btn.active { background: var(--accent); color: #0b1120; border-color: var(--accent); font-weight: 700; }
+    .table-wrap { max-height: 580px; overflow: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td {
+      border: 1px solid var(--border); padding: 6px 8px; text-align: left; white-space: nowrap;
+    }
+    th { background: #1e293b; color: #cbd5e1; position: sticky; top: 0; z-index: 2; }
+    td.row-num { background: #0f172a; color: var(--muted); font-family: monospace; text-align: right; }
+    td.cell-highlight {
+      background: rgba(245, 158, 11, 0.28) !important;
+      outline: 2px solid var(--cell-hl);
+      color: #fff; font-weight: 700;
+    }
+    tr.row-highlight td { background: rgba(56, 189, 248, 0.08); }
+    .inspector-banner {
+      padding: 8px 12px; margin-bottom: 10px; border-radius: 8px;
+      background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35);
+      font-size: 12px; color: #fde68a; display: none;
+    }
+    .bottom-section { margin-top: 18px; }
+    select, input[type="file"] {
+      background: #0f172a; color: var(--text); border: 1px solid var(--border);
+      border-radius: 7px; padding: 6px 8px; font-size: 12px;
+    }
+    .upload-bar {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+      background: var(--panel); border: 1px dashed var(--border);
+      border-radius: 10px; padding: 10px 14px; margin-bottom: 16px;
+    }
+    .muted { color: var(--muted); font-size: 12px; }
+    .pill-ok { color: #86efac; }
+    .pill-warn { color: #fde047; }
+    .empty-state { padding: 36px; text-align: center; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">DA</div>
+      <div>
+        <h1>DocAudit Workbench</h1>
+        <p>Multi-Agent Enterprise Document Audit · 3-Way Reconciliation · Cell-Level Evidence Provenance</p>
+      </div>
+    </div>
+    <div class="controls">
+      <label class="toggle" title="Uses Gemini when key is configured; automatically degrades to 0-cost deterministic rule engine on error">
+        <input type="checkbox" id="llmToggle" />
+        <span>Gemini Enrichment</span>
+      </label>
+      <button class="btn btn-primary" onclick="runDemo('enterprise_p2p_anomalies')">Run Enterprise Anomaly Demo</button>
+      <button class="btn" onclick="runDemo('clean_baseline')">Run Clean Baseline</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="upload-bar">
+      <strong>Upload Custom Documents</strong>
+      <span class="muted">(.csv, .xlsx, .json, .md, .txt, .pdf)</span>
+      <input type="file" id="fileInput" multiple accept=".csv,.xlsx,.json,.md,.txt,.pdf" />
+      <button class="btn btn-sm" onclick="runUpload()">Audit Uploaded Files</button>
+      <span id="healthStatus" class="muted" style="margin-left:auto;">Checking service health...</span>
+    </div>
+
+    <div class="status-bar" id="statusBar" style="display:none;">
+      <div class="fsm-strip" id="fsmStrip"></div>
+      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <span class="muted" id="runMeta"></span>
+        <button class="btn btn-sm" onclick="replayCurrent('audit')">Replay from Audit Checkpoint</button>
+        <button class="btn btn-sm" onclick="downloadMarkdown()">Export Markdown</button>
+        <button class="btn btn-sm" onclick="downloadJson()">Export JSON</button>
+      </div>
+    </div>
+
+    <div class="kpi-grid" id="kpiGrid" style="display:none;"></div>
+    <div class="summary-box" id="summaryBox" style="display:none;">
+      <h2>Executive Audit Summary</h2>
+      <p id="summaryText"></p>
+    </div>
+
+    <div id="emptyState" class="card empty-state">
+      Click <strong>Run Enterprise Anomaly Demo</strong> above to execute the 4-agent pipeline
+      (Ingest → Match → Audit → Report) and inspect clickable cell-level evidence pointers.
+    </div>
+
+    <div class="workbench" id="workbench" style="display:none;">
+      <div class="card">
+        <div class="card-header">
+          <h3>Evidence-Linked Audit Findings (<span id="findingCount">0</span>)</h3>
+          <div style="display:flex; gap:6px;">
+            <select id="severityFilter" onchange="renderFindings()">
+              <option value="all">All Severities</option>
+              <option value="critical">Critical</option>
+              <option value="high">High</option>
+              <option value="medium">Medium</option>
+              <option value="low">Low</option>
+            </select>
+            <select id="categoryFilter" onchange="renderFindings()">
+              <option value="all">All Categories</option>
+            </select>
+          </div>
+        </div>
+        <div class="card-body findings-list" id="findingsList"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3>Source Document Cell Inspector</h3>
+          <div class="doc-tabs" id="docTabs"></div>
+        </div>
+        <div class="card-body">
+          <div class="inspector-banner" id="inspectorBanner"></div>
+          <div class="table-wrap" id="docTableWrap"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottom-section" id="bottomSection" style="display:none;">
+      <div class="card">
+        <div class="card-header">
+          <div style="display:flex; gap:8px;">
+            <button class="tab-btn active" id="tabMatchBtn" onclick="switchBottomTab('match')">3-Way Match Matrix</button>
+            <button class="tab-btn" id="tabTraceBtn" onclick="switchBottomTab('trace')">Multi-Agent Execution Trace</button>
+          </div>
+          <span class="muted" id="checkpointInfo"></span>
+        </div>
+        <div class="card-body table-wrap" id="bottomTableWrap"></div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    let currentReport = null;
+    let activeDocId = null;
+    let highlightTarget = null;
+    let bottomTab = 'match';
+
+    function esc(s) {
+      return String(s ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    async function loadHealth() {
+      try {
+        const r = await fetch('/api/health');
+        const d = await r.json();
+        const badge = d.llm_key_available
+          ? `<span class="pill-ok">Gemini Ready (${esc(d.gemini_model)})</span> · 0-Cost Rule Fallback Armed`
+          : `<span class="pill-warn">0-Cost Rule Engine Mode</span> (No API key needed)`;
+        document.getElementById('healthStatus').innerHTML = `v${esc(d.version)} · ${badge}`;
+      } catch (e) {
+        document.getElementById('healthStatus').textContent = 'Health check failed';
+      }
+    }
+
+    async function runDemo(datasetId) {
+      setLoading(`Running multi-agent audit on ${datasetId}...`);
+      const enableLlm = document.getElementById('llmToggle').checked;
+      const resp = await fetch('/api/runs/demo', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ dataset_id: datasetId, enable_llm: enableLlm }),
+      });
+      if (!resp.ok) {
+        alert('Audit failed: ' + await resp.text());
+        return;
+      }
+      renderReport(await resp.json());
+    }
+
+    async function runUpload() {
+      const input = document.getElementById('fileInput');
+      if (!input.files || !input.files.length) {
+        alert('Please select at least one file (.csv, .xlsx, .json, .md, .txt, .pdf)');
+        return;
+      }
+      setLoading(`Auditing ${input.files.length} uploaded file(s)...`);
+      const form = new FormData();
+      for (const f of input.files) form.append('files', f);
+      form.append('enable_llm', document.getElementById('llmToggle').checked ? 'true' : 'false');
+      const resp = await fetch('/api/runs/upload', { method: 'POST', body: form });
+      if (!resp.ok) {
+        alert('Upload audit failed: ' + await resp.text());
+        return;
+      }
+      renderReport(await resp.json());
+    }
+
+    async function replayCurrent(stage) {
+      if (!currentReport) return;
+      setLoading(`Replaying run ${currentReport.run_id} from checkpoint '${stage}'...`);
+      const enableLlm = document.getElementById('llmToggle').checked;
+      const resp = await fetch(`/api/runs/${encodeURIComponent(currentReport.run_id)}/replay`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ from_stage: stage, enable_llm: enableLlm }),
+      });
+      if (!resp.ok) {
+        alert('Replay failed: ' + await resp.text());
+        return;
+      }
+      renderReport(await resp.json());
+    }
+
+    function setLoading(msg) {
+      document.getElementById('emptyState').style.display = 'block';
+      document.getElementById('emptyState').textContent = msg;
+    }
+
+    function renderReport(report) {
+      currentReport = report;
+      highlightTarget = null;
+      document.getElementById('emptyState').style.display = 'none';
+      document.getElementById('statusBar').style.display = 'flex';
+      document.getElementById('kpiGrid').style.display = 'grid';
+      document.getElementById('summaryBox').style.display = 'block';
+      document.getElementById('workbench').style.display = 'grid';
+      document.getElementById('bottomSection').style.display = 'block';
+
+      // FSM Strip
+      const stages = ['init', 'ingest', 'match', 'audit', 'report', report.final_stage];
+      document.getElementById('fsmStrip').innerHTML = stages.map((st, idx) => {
+        const cls = st === 'degraded' ? 'degraded' : 'done';
+        return `<span class="stage-pill ${cls}">${esc(st)}</span>${idx < stages.length - 1 ? '<span class="arrow">→</span>' : ''}`;
+      }).join('');
+
+      const replayed = report.metadata?.replayed_from ? ` · Replayed from ${report.metadata.replayed_from}` : '';
+      document.getElementById('runMeta').textContent =
+        `Run ${report.run_id} · Mode: ${report.mode} · ${report.metrics.duration_ms.toFixed(1)} ms${replayed}`;
+
+      // KPIs
+      const m = report.metrics;
+      const crit = m.findings_by_severity?.critical || 0;
+      const high = m.findings_by_severity?.high || 0;
+      const med = m.findings_by_severity?.medium || 0;
+      document.getElementById('kpiGrid').innerHTML = `
+        <div class="kpi"><div class="label">Documents / Records</div><div class="value">${m.total_documents} / ${m.total_records}</div><div class="sub">${m.total_rows} table rows parsed</div></div>
+        <div class="kpi"><div class="label">3-Way Matches</div><div class="value">${m.matched_3way}</div><div class="sub">${m.discrepancy_groups} discrepancy · ${m.unmatched_groups} unmatched</div></div>
+        <div class="kpi"><div class="label">Total Findings</div><div class="value">${m.total_findings}</div><div class="sub">${crit} crit · ${high} high · ${med} med</div></div>
+        <div class="kpi"><div class="label">Gross Exposure</div><div class="value" style="color:#fda4af;">$${Number(m.total_financial_exposure).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2})}</div><div class="sub">Evidence-backed impact</div></div>
+        <div class="kpi"><div class="label">Evidence Integrity</div><div class="value" style="color:#86efac;">${report.evidence_integrity_verified ? '100%' : 'FAIL'}</div><div class="sub">Zero hallucinated pointers</div></div>
+        <div class="kpi"><div class="label">Guardrails</div><div class="value">${m.retries} / ${m.guardrail_blocks}</div><div class="sub">Retries / Blocked · LLM fallbacks: ${m.llm_fallbacks}</div></div>
+      `;
+
+      document.getElementById('summaryText').textContent = report.executive_summary;
+
+      // Populate category filter
+      const cats = [...new Set(report.findings.map(f => f.category))].sort();
+      const catSel = document.getElementById('categoryFilter');
+      catSel.innerHTML = '<option value="all">All Categories</option>' +
+        cats.map(c => `<option value="${esc(c)}">${esc(c.replace(/_/g, ' '))}</option>`).join('');
+
+      // Checkpoints info
+      const ckpts = (report.checkpoints || []).map(c => `${c.stage}#${c.payload_hash.slice(0, 6)}`).join(' · ');
+      document.getElementById('checkpointInfo').textContent = `Checkpoints: ${ckpts}`;
+
+      renderFindings();
+
+      if (report.documents.length) {
+        activeDocId = report.documents[0].doc_id;
+        renderDocTabs();
+        renderActiveDocument();
+      }
+      renderBottomTable();
+    }
+
+    function renderFindings() {
+      const sev = document.getElementById('severityFilter').value;
+      const cat = document.getElementById('categoryFilter').value;
+      const list = currentReport.findings.filter(f =>
+        (sev === 'all' || f.severity === sev) && (cat === 'all' || f.category === cat)
+      );
+      document.getElementById('findingCount').textContent = list.length;
+
+      if (!list.length) {
+        document.getElementById('findingsList').innerHTML =
+          '<div class="empty-state">No anomalies match the current filter. All audited controls passed.</div>';
+        return;
+      }
+
+      document.getElementById('findingsList').innerHTML = list.map(f => {
+        const chips = f.evidence.map((e, i) => `
+          <button class="chip" onclick='inspectEvidence(${JSON.stringify(e).replace(/'/g, "&#39;")}, "${esc(f.finding_id)}")'>
+            ${esc(e.filename)} ! ${esc(e.cell_ref)} (${esc(e.column_name)})
+          </button>
+        `).join('');
+        const impact = f.financial_impact > 0
+          ? `<span class="impact">$${Number(f.financial_impact).toLocaleString('en-US', {minimumFractionDigits:2})}</span>`
+          : `<span class="muted">Control Finding</span>`;
+        return `
+          <div class="finding" id="card-${esc(f.finding_id)}">
+            <div class="finding-top">
+              <div>
+                <span class="badge sev-${esc(f.severity)}">${esc(f.severity)}</span>
+                <span class="muted" style="margin-left:6px;">${esc(f.finding_id)} · ${esc(f.rule_id)} · ${esc(f.category)}</span>
+              </div>
+              ${impact}
+            </div>
+            <h4>${esc(f.title)}</h4>
+            <p>${esc(f.description)}</p>
+            ${f.expected_value || f.actual_value ? `<div class="kv"><strong>Expected:</strong> ${esc(f.expected_value)} &nbsp;|&nbsp; <strong>Actual:</strong> ${esc(f.actual_value)}</div>` : ''}
+            ${f.root_cause ? `<div class="kv"><strong>Root Cause:</strong> ${esc(f.root_cause)}</div>` : ''}
+            <div class="kv"><strong>Action:</strong> ${esc(f.recommendation)}</div>
+            <div class="chips">${chips}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function inspectEvidence(ptr, findingId) {
+      activeDocId = ptr.doc_id;
+      highlightTarget = ptr;
+      document.querySelectorAll('.finding').forEach(el => el.classList.remove('active'));
+      const fCard = document.getElementById(`card-${findingId}`);
+      if (fCard) fCard.classList.add('active');
+      renderDocTabs();
+      renderActiveDocument();
+      const cellEl = document.querySelector('td.cell-highlight');
+      if (cellEl) cellEl.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+    }
+
+    function renderDocTabs() {
+      document.getElementById('docTabs').innerHTML = currentReport.documents.map(d => `
+        <button class="tab-btn ${d.doc_id === activeDocId ? 'active' : ''}" onclick="selectDoc('${esc(d.doc_id)}')">
+          ${esc(d.filename)} (${esc(d.doc_type)})
+        </button>
+      `).join('');
+    }
+
+    function selectDoc(docId) {
+      activeDocId = docId;
+      renderDocTabs();
+      renderActiveDocument();
+    }
+
+    function renderActiveDocument() {
+      const doc = currentReport.documents.find(d => d.doc_id === activeDocId);
+      if (!doc) return;
+      const banner = document.getElementById('inspectorBanner');
+      if (highlightTarget && highlightTarget.doc_id === doc.doc_id) {
+        banner.style.display = 'block';
+        banner.innerHTML =
+          `<strong>Evidence Pointer Active:</strong> ${esc(highlightTarget.filename)} · Sheet <code>${esc(highlightTarget.sheet)}</code> · Page ${highlightTarget.page} · Cell <strong>${esc(highlightTarget.cell_ref)}</strong> (Row ${highlightTarget.row}, Col ${highlightTarget.col} <code>${esc(highlightTarget.column_name)}</code>) = <code>${esc(highlightTarget.raw_value || '<blank>')}</code> ${highlightTarget.note ? '— ' + esc(highlightTarget.note) : ''}`;
+      } else {
+        banner.style.display = 'none';
+      }
+
+      const thead = `<tr><th>Row</th>${doc.headers.map((h, i) => `<th>${esc(h)}</th>`).join('')}</tr>`;
+      const tbody = doc.rows.map((r, rIdx) => {
+        const rowNo = doc.row_numbers[rIdx];
+        const isRowHl = highlightTarget && highlightTarget.doc_id === doc.doc_id && highlightTarget.row === rowNo;
+        const cells = r.map((val, cIdx) => {
+          const colNo = cIdx + 1;
+          const isCellHl = isRowHl && highlightTarget.col === colNo;
+          return `<td class="${isCellHl ? 'cell-highlight' : ''}">${val === '' ? '<span class="muted">&lt;blank&gt;</span>' : esc(val)}</td>`;
+        }).join('');
+        return `<tr class="${isRowHl ? 'row-highlight' : ''}"><td class="row-num">${rowNo}</td>${cells}</tr>`;
+      }).join('');
+
+      document.getElementById('docTableWrap').innerHTML = `<table><thead>${thead}</thead><tbody>${tbody}</tbody></table>`;
+    }
+
+    function switchBottomTab(tab) {
+      bottomTab = tab;
+      document.getElementById('tabMatchBtn').classList.toggle('active', tab === 'match');
+      document.getElementById('tabTraceBtn').classList.toggle('active', tab === 'trace');
+      renderBottomTable();
+    }
+
+    function renderBottomTable() {
+      if (!currentReport) return;
+      const wrap = document.getElementById('bottomTableWrap');
+      if (bottomTab === 'match') {
+        const rows = currentReport.match_groups.map(m => `
+          <tr>
+            <td>${esc(m.match_id)}</td>
+            <td><strong>${esc(m.match_key)}</strong></td>
+            <td>${esc(m.vendor_canonical || '-')}</td>
+            <td>${m.po_record_ids.length}</td>
+            <td>${m.invoice_record_ids.length}</td>
+            <td>${m.statement_record_ids.length}</td>
+            <td><span class="badge ${m.status === 'matched_3way' ? 'sev-low' : m.status === 'discrepancy' ? 'sev-high' : 'sev-medium'}">${esc(m.status)}</span></td>
+            <td>${(m.confidence * 100).toFixed(0)}%</td>
+            <td>${esc((m.discrepancy_notes || []).join('; ') || 'Clean')}</td>
+          </tr>
+        `).join('');
+        wrap.innerHTML = `<table><thead><tr><th>Match ID</th><th>Key</th><th>Vendor</th><th>PO</th><th>INV</th><th>STMT</th><th>Status</th><th>Confidence</th><th>Notes</th></tr></thead><tbody>${rows}</tbody></table>`;
+      } else {
+        const rows = currentReport.agent_trace.map(t => `
+          <tr>
+            <td>${esc(t.stage)}</td>
+            <td><strong>${esc(t.agent)}</strong></td>
+            <td><code>${esc(t.action)}</code></td>
+            <td><span class="badge ${t.status === 'ok' ? 'sev-low' : t.status === 'fallback' ? 'sev-medium' : 'sev-high'}">${esc(t.status)}</span></td>
+            <td>${t.duration_ms.toFixed(1)} ms</td>
+            <td>${esc(t.details)}</td>
+          </tr>
+        `).join('');
+        wrap.innerHTML = `<table><thead><tr><th>Stage</th><th>Agent</th><th>Action</th><th>Status</th><th>Duration</th><th>Details</th></tr></thead><tbody>${rows}</tbody></table>`;
+      }
+    }
+
+    function downloadMarkdown() {
+      if (!currentReport) return;
+      window.open(`/api/runs/${encodeURIComponent(currentReport.run_id)}/report.md`, '_blank');
+    }
+
+    function downloadJson() {
+      if (!currentReport) return;
+      const blob = new Blob([JSON.stringify(currentReport, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `docaudit-${currentReport.run_id}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    loadHealth();
+  </script>
+</body>
+</html>

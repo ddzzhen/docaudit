@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: docaudit
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt && pip install --no-deps .
+    startCommand: uvicorn docaudit.web.app:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: DOCAUDIT_RUNS_DIR
+        value: /tmp/docaudit_runs
+      - key: DOCAUDIT_GEMINI_MODEL
+        value: gemini-3.1-flash-lite
+      - key: GEMINI_API_KEY
+        sync: false

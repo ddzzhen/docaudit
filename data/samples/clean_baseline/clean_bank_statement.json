@@ -1,0 +1,26 @@
+{
+  "document_type": "bank_statement",
+  "account_name": "Clean_AP_Account",
+  "transactions": [
+    {
+      "payment_id": "PAY-CLEAN-01",
+      "invoice_number": "INV-CLEAN-01",
+      "po_number": "PO-CLEAN-01",
+      "vendor_name": "Alpha Supply Inc.",
+      "paid_amount": 1080.0,
+      "currency": "USD",
+      "payment_date": "2026-10-20",
+      "status": "SETTLED"
+    },
+    {
+      "payment_id": "PAY-CLEAN-02",
+      "invoice_number": "INV-CLEAN-02",
+      "po_number": "PO-CLEAN-02",
+      "vendor_name": "Beta Logistics Ltd.",
+      "paid_amount": 2160.0,
+      "currency": "USD",
+      "payment_date": "2026-10-28",
+      "status": "SETTLED"
+    }
+  ]
+}

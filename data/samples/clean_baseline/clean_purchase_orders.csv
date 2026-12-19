@@ -1,0 +1,3 @@
+po_number,vendor_name,item_sku,quantity,unit_price,subtotal,tax_amount,total_amount,currency,po_date
+PO-CLEAN-01,Alpha Supply Inc.,SKU-A1,10,100.00,1000.00,80.00,1080.00,USD,2026-10-01
+PO-CLEAN-02,Beta Logistics Ltd.,SKU-B2,5,400.00,2000.00,160.00,2160.00,USD,2026-10-10

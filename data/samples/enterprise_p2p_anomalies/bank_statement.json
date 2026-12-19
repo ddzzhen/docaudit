@@ -1,0 +1,87 @@
+{
+  "document_type": "bank_statement",
+  "account_name": "Operating_AP_USD_8841",
+  "period": "2026-Q4",
+  "transactions": [
+    {
+      "payment_id": "PAY-7001",
+      "invoice_number": "INV-9001",
+      "po_number": "PO-2026-1001",
+      "vendor_name": "Apex Cloud Solutions Inc.",
+      "paid_amount": 8400.0,
+      "currency": "USD",
+      "payment_date": "2026-10-18",
+      "status": "SETTLED"
+    },
+    {
+      "payment_id": "PAY-7002",
+      "invoice_number": "INV-9001",
+      "po_number": "PO-2026-1001",
+      "vendor_name": "Apex Cloud Solutions Inc.",
+      "paid_amount": 8400.0,
+      "currency": "USD",
+      "payment_date": "2026-10-20",
+      "status": "SETTLED"
+    },
+    {
+      "payment_id": "PAY-7003",
+      "invoice_number": "INV-9002",
+      "po_number": "PO-2026-1002",
+      "vendor_name": "Nordic Office Logistics Ltd.",
+      "paid_amount": 3240.0,
+      "currency": "USD",
+      "payment_date": "2026-10-28",
+      "status": "SETTLED"
+    },
+    {
+      "payment_id": "PAY-7004",
+      "invoice_number": "INV-9003",
+      "po_number": "PO-2026-1003",
+      "vendor_name": "Meridian Security Systems Corp.",
+      "paid_amount": 5832.0,
+      "currency": "USD",
+      "payment_date": "2026-10-20",
+      "status": "SETTLED"
+    },
+    {
+      "payment_id": "PAY-7005",
+      "invoice_number": "INV-9004",
+      "po_number": "PO-2026-1004",
+      "vendor_name": "Helios Data Hardware LLC",
+      "paid_amount": 3490.0,
+      "currency": "USD",
+      "payment_date": "2026-11-05",
+      "status": "SETTLED"
+    },
+    {
+      "payment_id": "PAY-7006",
+      "invoice_number": "INV-9005",
+      "po_number": "PO-2026-1005",
+      "vendor_name": "Atlas Consulting Group",
+      "paid_amount": 3540.0,
+      "currency": "USD",
+      "payment_date": "2026-11-18",
+      "status": "SETTLED"
+    },
+    {
+      "payment_id": "PAY-7007",
+      "invoice_number": "INV-9006",
+      "po_number": "PO-2026-1006",
+      "vendor_name": "Vanguard Freight Co.",
+      "paid_amount": 2160.0,
+      "currency": "USD",
+      "payment_date": "2026-11-25",
+      "status": "SETTLED"
+    },
+    {
+      "payment_id": "PAY-7099",
+      "invoice_number": "INV-8888",
+      "po_number": "",
+      "vendor_name": "Shadow Shell Consulting LLC",
+      "paid_amount": 6200.0,
+      "currency": "USD",
+      "payment_date": "2026-12-03",
+      "status": "SETTLED"
+    }
+  ]
+}
