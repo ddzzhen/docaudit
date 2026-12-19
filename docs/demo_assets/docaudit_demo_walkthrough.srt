@@ -1,0 +1,175 @@
+1
+00:00:00,250 --> 00:00:04,330
+Enterprise finance teams lose millions every year to duplicate payments,
+
+2
+00:00:04,670 --> 00:00:08,830
+silent price creep and unapproved disbursements buried across Excel
+
+3
+00:00:08,870 --> 00:00:12,150
+purchase orders, CSV invoices and bank statements.
+
+4
+00:00:12,790 --> 00:00:16,850
+Generic LLM wrappers hallucinate numbers and cannot prove where a
+
+5
+00:00:16,890 --> 00:00:17,730
+finding came from.
+
+6
+00:00:18,470 --> 00:00:23,010
+Meet DocAudit, a neuro-symbolic multi-agent audit system built
+
+7
+00:00:23,050 --> 00:00:27,770
+for three-way Procure-to-Pay reconciliation with 100% verified
+
+8
+00:00:27,810 --> 00:00:29,130
+cell-level evidence.
+
+9
+00:00:29,517 --> 00:00:34,517
+Four specialized agents – ingest, match, audit and report –
+
+10
+00:00:34,557 --> 00:00:37,977
+collaborate over a shared blackboard, driven by an explicit finite
+
+11
+00:00:38,017 --> 00:00:42,717
+state-machine from Init through report to completed or degraded.
+
+12
+00:00:43,237 --> 00:00:47,657
+Every stage writes a SHA-256 JSON checkpoint for deterministic replay
+
+13
+00:00:47,697 --> 00:00:52,157
+without re-ingesting files, decoupling zero hallucination rule verification
+
+14
+00:00:52,197 --> 00:00:54,617
+from optional Gemini semantic enrichment.
+
+15
+00:00:54,900 --> 00:00:57,500
+Execution is wrapped in production guardrails,
+
+16
+00:00:57,900 --> 00:01:01,600
+strict Pydantic version 2 schemas rejecting hallucinated fields,
+
+17
+00:01:01,940 --> 00:01:04,980
+isolated timeouts with exponential backoff retries,
+
+18
+00:01:05,480 --> 00:01:09,040
+a token bucket rate limiter, a circuit breaker and a read
+
+19
+00:01:09,080 --> 00:01:10,400
+-only security guard.
+
+20
+00:01:11,240 --> 00:01:15,420
+Before issuing any report, Evidence Integrity Validator checks every
+
+21
+00:01:15,460 --> 00:01:19,280
+finding's document, statement, sheet, row, column and cell coordinate.
+
+22
+00:01:19,550 --> 00:01:23,250
+Now let's run DocAudit live on our Q4 enterprise dataset.
+
+23
+00:01:23,750 --> 00:01:27,690
+Excel purchase orders, CSV invoices and a JSON bank statement.
+
+24
+00:01:28,250 --> 00:01:31,750
+In under 50 milliseconds, in zero-cost deterministic mode,
+
+25
+00:01:32,090 --> 00:01:35,990
+it surfaces 15 verified anomalies across 10 rule categories,
+
+26
+00:01:36,290 --> 00:01:41,030
+totaling $26 ,610, with 100% evidence integrity.
+
+27
+00:01:41,770 --> 00:01:45,850
+Clicking invoice 9003 jumps straight to cell G5,
+
+28
+00:01:46,210 --> 00:01:48,690
+highlighting a 20% unit price overcharge.
+
+29
+00:01:48,730 --> 00:01:52,870
+Clicking cell D8 pinpoints a blank missing tax ID.
+
+30
+00:01:53,330 --> 00:01:56,930
+Filtering critical isolates duplicate and unapproved payments.
+
+31
+00:01:57,167 --> 00:02:00,887
+Because every stage is checkpointed, auditors can replay directly
+
+32
+00:02:00,927 --> 00:02:05,527
+from audit, toggling Gemini enrichment or tolerances without re-parsing
+
+33
+00:02:05,567 --> 00:02:10,267
+files. One-click exports structured Markdown or JSON reports with
+
+34
+00:02:10,307 --> 00:02:14,147
+cell coordinates. If an LLM call fails or hallucinates,
+
+35
+00:02:14,567 --> 00:02:17,327
+DocAudit degrades seamlessly to deterministic rules.
+
+36
+00:02:17,367 --> 00:02:21,327
+On our clean baseline, it achieves zero false positives.
+
+37
+00:02:21,517 --> 00:02:24,817
+DocAudit also ships as a reproducible CLI and REST
+
+38
+00:02:24,857 --> 00:02:28,517
+API. All 20 unit, guardrail, state-machine,
+
+39
+00:02:28,857 --> 00:02:32,277
+API and end-to-end tests pass in two seconds.
+
+40
+00:02:32,857 --> 00:02:35,677
+Free tier templates deploy with zero cash to Render,
+
+41
+00:02:35,977 --> 00:02:39,137
+Vercel, fly .io and Railway with Docker.
+
+42
+00:02:40,077 --> 00:02:44,117
+Explore the MIT-licensed source code, synthetic datasets and full
+
+43
+00:02:44,157 --> 00:02:46,717
+disclosures in the GitHub repository shown on screen.
+
+44
+00:02:47,197 --> 00:02:47,917
+Thanks for watching.

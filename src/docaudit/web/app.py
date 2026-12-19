@@ -10,7 +10,7 @@ from typing import Literal, Optional
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse, PlainTextResponse
+from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from docaudit import __version__
@@ -105,6 +105,10 @@ def create_app(config: Optional[AuditConfig] = None) -> FastAPI:
     def index() -> HTMLResponse:
         html_path = STATIC_DIR / "index.html"
         return HTMLResponse(content=html_path.read_text(encoding="utf-8"))
+
+    @app.get("/demo.mp4")
+    def demo_video() -> FileResponse:
+        return FileResponse(STATIC_DIR / "demo.mp4", media_type="video/mp4")
 
     @app.get("/api/health")
     def health() -> dict[str, object]:
