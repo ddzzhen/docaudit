@@ -10,7 +10,9 @@ from typing import Optional
 from pydantic import BaseModel, ConfigDict, Field
 
 
-DEFAULT_GEMINI_ENV_PATH = Path("/home/ddz/apps/gemini/.env")
+DEFAULT_GEMINI_ENV_PATH = Path(
+    os.environ.get("DOCAUDIT_ENV_FILE", str(Path.home() / "apps" / "gemini" / ".env"))
+)
 DEFAULT_RUNS_DIR = Path(os.environ.get("DOCAUDIT_RUNS_DIR", "/tmp/docaudit_runs"))
 
 
@@ -90,11 +92,19 @@ def resolve_gemini_api_key(config: Optional[AuditConfig] = None) -> tuple[Option
         if val:
             return val, f"env:{var}"
 
+    fallback_paths: list[Path] = []
+    local_env = Path.cwd() / ".env"
+    if local_env.is_file():
+        fallback_paths.append(local_env)
     fallback_path = Path(config.gemini_env_fallback_path) if config else DEFAULT_GEMINI_ENV_PATH
-    dotenv_values = _parse_dotenv_file(fallback_path)
-    for var in ("GOOGLE_API_FREE_KEY", "GEMINI_API_KEY", "GOOGLE_API_TIER_KEY", "GOOGLE_API_KEY"):
-        val = dotenv_values.get(var, "").strip()
-        if val:
-            return val, f"dotenv:{var}"
+    if fallback_path not in fallback_paths:
+        fallback_paths.append(fallback_path)
+
+    for candidate_path in fallback_paths:
+        dotenv_values = _parse_dotenv_file(candidate_path)
+        for var in ("GOOGLE_API_FREE_KEY", "GEMINI_API_KEY", "GOOGLE_API_TIER_KEY", "GOOGLE_API_KEY"):
+            val = dotenv_values.get(var, "").strip()
+            if val:
+                return val, f"dotenv:{var}"
 
     return None, "none"

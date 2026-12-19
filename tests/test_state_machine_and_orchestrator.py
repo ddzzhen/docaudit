@@ -9,7 +9,12 @@ import pytest
 from docaudit.config import AuditConfig
 from docaudit.orchestrator import AuditOrchestrator
 from docaudit.schemas import AuditStage
-from docaudit.state_machine import AuditStateMachine, InvalidStateTransitionError
+from docaudit.state_machine import (
+    AuditStateMachine,
+    CheckpointManager,
+    InvalidStateTransitionError,
+    validate_run_id,
+)
 
 
 def test_fsm_enforces_valid_transitions() -> None:
@@ -60,3 +65,14 @@ def test_orchestrator_checkpoints_and_replay(
     assert report2.metrics.total_financial_exposure == report1.metrics.total_financial_exposure
     assert report2.evidence_integrity_verified is True
     assert any(t.action == "replay_restore" for t in report2.agent_trace)
+
+
+def test_checkpoint_manager_blocks_unsafe_run_ids(tmp_path: Path) -> None:
+    mgr = CheckpointManager(tmp_path / "runs")
+    assert validate_run_id("run-abc_123.v1") == "run-abc_123.v1"
+
+    for bad in ("", "../etc", "a/b", "a\\b", "run..escape", "bad id with spaces"):
+        with pytest.raises(ValueError):
+            mgr.load_report_json(bad)
+        with pytest.raises(ValueError):
+            mgr.save(bad, AuditStage.INIT, {})

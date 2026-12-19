@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "Multi-agent enterprise document & operations audit system with cell-level evidence provenance"
 readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "MIT" }
+license = "MIT"
 dependencies = [
     "fastapi>=0.115.0,<1.0.0",
     "uvicorn[standard]>=0.30.0,<1.0.0",
@@ -30,6 +30,9 @@ docaudit = "docaudit.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+"docaudit.web" = ["static/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

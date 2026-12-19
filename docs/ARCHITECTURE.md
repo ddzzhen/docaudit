@@ -97,7 +97,7 @@ stateDiagram-v2
 | 令牌桶限流 | `TokenBucketRateLimiter` | 线程安全 RPM 速率与突发容量控制，防止上游 API 过载 |
 | 熔断器 | `CircuitBreaker` | 连续失败达到阈值自动打开并冷却，避免雪崩阻塞 |
 | 自动降级 | `GeminiAuditEnricher` + `DeterministicEnricher` | 密钥缺失、模型不可用、超时或 Schema 违规时无缝降级至纯规则引擎，0 成本保证可用 |
-| 安全护栏 | `SecurityGuard` | 只读审计动作白名单（拦截 `execute_shell`/`delete_file` 等未授权动作）、文件扩展名/大小/路径穿越/空字节拦截、日志与错误栈自动脱敏 Google Key / Bearer Token |
+| 安全护栏 | `SecurityGuard` / `validate_run_id` | 只读审计动作白名单（拦截 `execute_shell`/`delete_file` 等未授权动作）、文件扩展名/大小/路径穿越/空字节拦截、`run_id` 严格字符集校验防存储目录穿越、日志与错误栈自动脱敏 API Key / Bearer Token |
 
 ## 6. 审计规则清单
 
@@ -117,4 +117,4 @@ stateDiagram-v2
 ## 7. 部署与扩展性
 
 - **无状态 Web 层**：FastAPI 单进程同时提供 REST API 与零构建依赖静态前端，镜像体积小、冷启动快，完美适配 Render / Vercel / Fly.io / Railway 免费档。
-- **生产扩展路径**：可将 `CheckpointManager` 替换为 PostgreSQL/Redis 持久化、将大批量文档摄取异步化至任务队列（Celery/ARQ）、并在 `IngestAgent` 中扩展多模态 VLM 扫描件 OCR 适配器（复用天池表格识别经验：页图渲染 + 表格单元格坐标回归 + 确定性复核）。
+- **生产扩展路径**：可将 `CheckpointManager` 替换为 PostgreSQL/Redis 持久化、将大批量文档摄取异步化至任务队列（Celery/ARQ）、并在 `IngestAgent` 中扩展多模态 VLM 扫描件 OCR 适配器（如 Gemini Vision / `gpt-6-luna` 进行页图解析与表格单元格坐标回归，再经确定性核验引擎复核）。

@@ -115,6 +115,35 @@ def test_fastapi_endpoints_end_to_end(audit_config: AuditConfig) -> None:
     )
     assert r_bad.status_code == 400
 
+    # List runs reflects completed demo + upload audits
+    r_list = client.get("/api/runs")
+    assert r_list.status_code == 200
+    assert len(r_list.json()) >= 2
+
+    # Missing run returns 404; invalid run_id returns 400
+    assert client.get("/api/runs/nonexistent-run-id").status_code == 404
+    assert client.get("/api/runs/bad..run").status_code == 400
+
+
+def test_vercel_asgi_entrypoint_and_static_ui() -> None:
+    import importlib.util
+
+    project_root = Path(__file__).resolve().parents[1]
+    entrypoint = project_root / "api" / "index.py"
+    spec = importlib.util.spec_from_file_location("docaudit_vercel_index", entrypoint)
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    client = TestClient(mod.app)
+    r_health = client.get("/api/health")
+    assert r_health.status_code == 200
+    assert r_health.json()["status"] == "ok"
+
+    r_ui = client.get("/")
+    assert r_ui.status_code == 200
+    assert "DocAudit Workbench" in r_ui.text
+
 
 def test_cli_run_and_generate_samples(tmp_path: Path) -> None:
     from docaudit.cli import main as cli_main

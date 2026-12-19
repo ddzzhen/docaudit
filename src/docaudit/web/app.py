@@ -44,21 +44,39 @@ class ReplayRequest(BaseModel):
 
 
 def _ensure_samples_dir() -> Path:
-    """Ensure sample datasets exist, falling back to /tmp if project dir is read-only."""
-    target = DEFAULT_SAMPLES_DIR
-    try:
-        anomaly_dir = target / "enterprise_p2p_anomalies"
-        clean_dir = target / "clean_baseline"
-        if not (anomaly_dir / "purchase_orders.xlsx").is_file():
-            generate_enterprise_anomaly_dataset(anomaly_dir)
-        if not (clean_dir / "clean_purchase_orders.csv").is_file():
-            generate_clean_baseline_dataset(clean_dir)
-        return target
-    except OSError:
-        fallback = Path(tempfile.gettempdir()) / "docaudit_samples"
-        generate_enterprise_anomaly_dataset(fallback / "enterprise_p2p_anomalies")
-        generate_clean_baseline_dataset(fallback / "clean_baseline")
-        return fallback
+    """Resolve or generate sample datasets safely across dev, wheel, Docker, and serverless."""
+    candidates: list[Path] = []
+    env_samples = os.environ.get("DOCAUDIT_SAMPLES_DIR", "").strip()
+    if env_samples:
+        candidates.append(Path(env_samples))
+
+    cwd_samples = Path.cwd() / "data" / "samples"
+    if (cwd_samples / "enterprise_p2p_anomalies" / "purchase_orders.xlsx").is_file() and (
+        cwd_samples / "clean_baseline" / "clean_purchase_orders.csv"
+    ).is_file():
+        return cwd_samples
+
+    if (PROJECT_ROOT / "pyproject.toml").is_file():
+        candidates.append(DEFAULT_SAMPLES_DIR)
+
+    candidates.append(Path(tempfile.gettempdir()) / "docaudit_samples")
+
+    for target in candidates:
+        try:
+            anomaly_dir = target / "enterprise_p2p_anomalies"
+            clean_dir = target / "clean_baseline"
+            if not (anomaly_dir / "purchase_orders.xlsx").is_file():
+                generate_enterprise_anomaly_dataset(anomaly_dir)
+            if not (clean_dir / "clean_purchase_orders.csv").is_file():
+                generate_clean_baseline_dataset(clean_dir)
+            return target
+        except OSError:
+            continue
+
+    fallback = Path(tempfile.mkdtemp(prefix="docaudit_samples_"))
+    generate_enterprise_anomaly_dataset(fallback / "enterprise_p2p_anomalies")
+    generate_clean_baseline_dataset(fallback / "clean_baseline")
+    return fallback
 
 
 def create_app(config: Optional[AuditConfig] = None) -> FastAPI:
@@ -193,7 +211,10 @@ def create_app(config: Optional[AuditConfig] = None) -> FastAPI:
 
     @app.get("/api/runs/{run_id}")
     def get_run(run_id: str) -> dict[str, object]:
-        report = orchestrator.get_report(run_id)
+        try:
+            report = orchestrator.get_report(run_id)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
         if report is None:
             raise HTTPException(status_code=404, detail=f"Run {run_id} not found")
         return report.model_dump(mode="json")
@@ -210,14 +231,17 @@ def create_app(config: Optional[AuditConfig] = None) -> FastAPI:
             report = run_orch.replay_from_checkpoint(run_id, from_stage=AuditStage(req.from_stage))
         except FileNotFoundError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
-        except GuardrailError as exc:
+        except (GuardrailError, ValueError) as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         orchestrator._reports_cache[report.run_id] = report
         return report.model_dump(mode="json")
 
     @app.get("/api/runs/{run_id}/report.md", response_class=PlainTextResponse)
     def get_markdown_report(run_id: str) -> PlainTextResponse:
-        report = orchestrator.get_report(run_id)
+        try:
+            report = orchestrator.get_report(run_id)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
         if report is None:
             raise HTTPException(status_code=404, detail=f"Run {run_id} not found")
         return PlainTextResponse(
